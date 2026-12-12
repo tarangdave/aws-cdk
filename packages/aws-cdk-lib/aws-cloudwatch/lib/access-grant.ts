@@ -4,6 +4,7 @@ import type { AccessGrantPrincipal } from './access-grant-principal';
 import type { ResourceScope, ScopedAction } from './access-grant-scoped-action';
 import type { AccessGrantReference, IAccessGrantRef, ISpaceRef } from './cloudwatch.generated';
 import { CfnAccessGrant } from './cloudwatch.generated';
+import type { DomainIdentifier } from './domain-identifier';
 import { domainIdOfSpace, spaceIdFromRef } from './private/omni-ids';
 import { renderOmniPrincipal } from './private/omni-principal';
 import * as cdk from '../../core';
@@ -109,6 +110,16 @@ export interface AccessGrantOptions {
    * @default - no tags
    */
   readonly tags?: { [key: string]: string };
+
+  /**
+   * The domain of the space.
+   *
+   * Needed only when the space does not carry its domain ID, for example a space from
+   * `Space.fromSpaceArn()`. When the space carries one, that ID is used.
+   *
+   * @default - the domain ID of the space
+   */
+  readonly domain?: DomainIdentifier;
 }
 
 /**
@@ -248,10 +259,10 @@ export class AccessGrant extends cdk.Resource implements IAccessGrant {
     // Enhanced CDK Analytics Telemetry
     addConstructMetadata(this, props);
 
-    const domainId = domainIdOfSpace(props.space);
+    const domainId = domainIdOfSpace(props.space) ?? props.domain?.domainId;
     if (domainId === undefined) {
       throw new cdk.ValidationError(lit`AccessGrantSpaceDomainUnknown`,
-        'the domain ID of the space is not known, and an access grant needs it; pass a Space or CfnSpace of this app, or reference the space with Space.fromSpaceAttributes() and give its domainId', this);
+        'the domain ID of the space is not known, and an access grant needs it; pass the domain prop, pass a Space or CfnSpace of this app, or reference the space with Space.fromSpaceAttributes() and give its domainId', this);
     }
 
     this.space = props.space;

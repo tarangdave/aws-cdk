@@ -1774,8 +1774,20 @@ new cloudwatch.AccessGrant(this, 'AlertsAssumeProfile', {
 #### Domain ID and replacement
 
 An access grant needs the ID of its space's domain. A `Space` or `CfnSpace` of the app carries it, and so does a space
-referenced with `Space.fromSpaceAttributes({ spaceArn, domainId })`. A space referenced with `Space.fromSpaceArn()` does
-not, and an access grant on it throws at synthesis.
+referenced with `Space.fromSpaceAttributes({ spaceArn, domainId })`. For a space that does not carry it, such as one
+referenced with `Space.fromSpaceArn()`, pass `domain`; without it, the grant throws at synthesis. When the space carries
+a domain ID, `domain` is not used.
+
+```ts
+declare const sre: iam.IRole;
+
+const space = cloudwatch.Space.fromSpaceArn(this, 'Space', 'arn:aws:cloudwatch:us-east-1:123456789012:space/s-abc123');
+space.addAccessGrant('SreView', {
+  domain: cloudwatch.DomainIdentifier.fromDomainId('d-abc456'),
+  principal: cloudwatch.AccessGrantPrincipal.iamRole(sre),
+  permission: cloudwatch.AccessGrantPermission.READ,
+});
+```
 
 Every property of an access grant is create-only, so any change to a grant replaces it. Unlike the CloudFormation default,
 the `AWS::CloudWatch::AccessGrant` resource type declares the replacement strategy `delete_then_create`: CloudFormation

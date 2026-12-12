@@ -96,7 +96,8 @@ export interface ISpace extends cdk.IResource, ISpaceRef {
   /**
    * Gives a principal a permission in this space, with an access grant defined as a child of the space.
    *
-   * Throws when the domain ID of the space is not known, as for a space referenced with `Space.fromSpaceArn()`.
+   * Throws when the domain ID of the space is not known, as for a space referenced with `Space.fromSpaceArn()`,
+   * unless `options.domain` gives it.
    *
    * @param id The construct ID of the access grant
    * @param options The principal, permission and other properties of the access grant

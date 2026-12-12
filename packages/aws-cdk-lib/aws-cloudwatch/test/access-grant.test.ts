@@ -154,6 +154,27 @@ describe('AccessGrant', () => {
         .toThrow(/the domain ID of the space is not known, and an access grant needs it/);
     });
 
+    test.each([
+      ['fromDomainId', () => cloudwatch.DomainIdentifier.fromDomainId('d-abc456'), 'd-abc456'],
+      ['fromDomain', () => cloudwatch.DomainIdentifier.fromDomain(cloudwatch.Domain.fromDomainArn(stack, 'OtherDomain', 'arn:aws:cloudwatch:us-east-1:123456789012:domain/d-def789')), 'd-def789'],
+    ])('domain %s gives the domain ID of a space referenced by ARN', (_name, domain, expected) => {
+      newGrant({ space: cloudwatch.Space.fromSpaceArn(stack, 'Imported', SPACE_ARN), domain: domain() });
+
+      Template.fromStack(stack).hasResourceProperties('AWS::CloudWatch::AccessGrant', {
+        DomainId: expected,
+        SpaceId: SPACE_ID,
+      });
+    });
+
+    test('the domain ID of the space wins over domain', () => {
+      newGrant({
+        space: cloudwatch.Space.fromSpaceAttributes(stack, 'Imported', { spaceArn: SPACE_ARN, domainId: 'd-abc456' }),
+        domain: cloudwatch.DomainIdentifier.fromDomainId('d-other1'),
+      });
+
+      Template.fromStack(stack).hasResourceProperties('AWS::CloudWatch::AccessGrant', { DomainId: 'd-abc456' });
+    });
+
     test('fails for a space referenced without a domain ID', () => {
       expect(() => newGrant({ space: cloudwatch.Space.fromSpaceAttributes(stack, 'Imported', { spaceArn: SPACE_ARN }) }))
         .toThrow(/the domain ID of the space is not known/);
@@ -530,6 +551,20 @@ describe('AccessGrant', () => {
         principal: cloudwatch.AccessGrantPrincipal.identityCenterGroup(GROUP_ID),
         permission: cloudwatch.AccessGrantPermission.READ,
       })).toThrow(/the domain ID of the space is not known/);
+    });
+
+    test('on a space referenced by ARN, with domain', () => {
+      const imported = cloudwatch.Space.fromSpaceArn(stack, 'Imported', SPACE_ARN);
+      imported.addAccessGrant('View', {
+        domain: cloudwatch.DomainIdentifier.fromDomainId('d-abc456'),
+        principal: cloudwatch.AccessGrantPrincipal.identityCenterGroup(GROUP_ID),
+        permission: cloudwatch.AccessGrantPermission.READ,
+      });
+
+      Template.fromStack(stack).hasResourceProperties('AWS::CloudWatch::AccessGrant', {
+        DomainId: 'd-abc456',
+        SpaceId: SPACE_ID,
+      });
     });
   });
 

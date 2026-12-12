@@ -1781,7 +1781,7 @@ a domain ID, `domain` is not used.
 ```ts
 declare const sre: iam.IRole;
 
-const space = cloudwatch.Space.fromSpaceArn(this, 'Space', 'arn:aws:cloudwatch:us-east-1:123456789012:space/s-abc123');
+const space = cloudwatch.Space.fromSpaceArn(this, 'Space', 'arn:aws:cloudwatch:us-east-1:123456789012:space/abcd1234-5678-90ab-cdef-1234567890ab');
 space.addAccessGrant('SreView', {
   domain: cloudwatch.DomainIdentifier.fromDomainId('d-abc456'),
   principal: cloudwatch.AccessGrantPrincipal.iamRole(sre),
